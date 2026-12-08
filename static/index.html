@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Invoice Review Desk</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <script defer src="/static/app.js"></script>
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+      <div><strong>Invoice Review Desk</strong><small>Accounts payable</small></div>
+    </div>
+    <nav aria-label="Workspace">
+      <button id="nav-review" type="button" aria-current="page">
+        <span class="nav-icon" aria-hidden="true">▤</span> Review invoice
+      </button>
+      <button id="nav-history" type="button">
+        <span class="nav-icon" aria-hidden="true">◷</span> Upload history
+      </button>
+    </nav>
+  </aside>
+
+  <main class="workspace">
+    <section id="review-view" aria-labelledby="review-title">
+      <div class="page-heading">
+        <h1 id="review-title" tabindex="-1">Review an invoice</h1>
+        <p>Extract invoice details, check amounts, and decide what needs a closer look.</p>
+      </div>
+      <div class="intake" id="intake">
+        <form id="upload" class="card upload">
+          <input id="file" class="file-input" type="file" accept=".pdf,.png,.jpg,.jpeg" aria-describedby="limits" required>
+          <label class="dropzone" id="dropzone" for="file">
+            <span class="upload-symbol" aria-hidden="true">↑</span>
+            <strong id="file-label">Choose or drop an invoice</strong>
+            <span id="limits">PDF, PNG or JPEG · Up to 8 MB · Up to 3 PDF pages</span>
+          </label>
+          <div class="upload-actions">
+            <button class="primary" id="submit" type="submit" disabled>Review invoice</button>
+          </div>
+        </form>
+        <section class="card intake-guide" id="intake-guide" aria-labelledby="guide-title">
+          <h2 id="guide-title">What gets checked</h2>
+          <dl>
+            <div><dt>Duplicate uploads</dt><dd>Matches the file or its vendor and invoice number against local history.</dd></div>
+            <div><dt>Invoice details and totals</dt><dd>Checks required fields, dates, line items and arithmetic.</dd></div>
+            <div><dt>Evidence</dt><dd>Shows the page and extracted source text so you can verify each value.</dd></div>
+          </dl>
+        </section>
+      </div>
+
+      <p id="message" role="status" aria-live="polite"></p>
+      <section id="results" hidden aria-labelledby="decision">
+        <div class="card decision" id="decision-card">
+          <div class="decision-heading">
+            <div><h2 id="decision" tabindex="-1"></h2><div id="filename"></div></div>
+            <div class="actions">
+              <a id="original" class="secondary" target="_blank" rel="noopener noreferrer">Open original</a>
+              <a id="export" class="secondary" download="invoice-review.json">Download JSON</a>
+            </div>
+          </div>
+          <div id="reasons"></div>
+          <div id="amount-comparison" hidden></div>
+        </div>
+
+        <section class="card box" id="clerk-review" aria-labelledby="clerk-title" hidden>
+          <div>
+            <h2 id="clerk-title">Clerk approval</h2>
+            <p class="hint" id="approval-help">Records the review in this app. Payment is handled separately.</p>
+            <p id="approval-message" role="status" aria-live="polite"></p>
+          </div>
+          <div id="approval-controls">
+            <label class="confirm-check" for="confirm-original">
+              <input id="confirm-original" type="checkbox">
+              <span>I compared the extracted details with the original invoice.</span>
+            </label>
+            <button class="primary" type="button" id="approve" disabled>Mark approved</button>
+          </div>
+        </section>
+
+        <section class="card box review-checks">
+          <h2>Review checklist</h2>
+          <ul id="checks" class="check-list"></ul>
+        </section>
+        <section class="card box" id="duplicate-section" aria-labelledby="duplicate-title" hidden>
+          <h2 id="duplicate-title">Compare possible duplicate</h2>
+          <div id="duplicate-comparison" class="duplicate-grid"></div>
+        </section>
+        <div class="review-layout">
+          <aside class="card box source-preview" aria-labelledby="preview-title">
+            <div class="section-heading">
+              <h2 id="preview-title">Original invoice</h2>
+              <div class="preview-pages" id="preview-pages" hidden>
+                <button class="secondary" type="button" id="preview-prev" aria-label="Previous invoice page">‹</button>
+                <span id="preview-position" aria-live="polite"></span>
+                <button class="secondary" type="button" id="preview-next" aria-label="Next invoice page">›</button>
+              </div>
+            </div>
+            <img id="preview-image" alt="" hidden>
+            <p class="hint" id="preview-unavailable" hidden>Preview unavailable. Use Open original to inspect the file.</p>
+          </aside>
+          <div class="review-content">
+            <section class="card box" id="invoice-data">
+              <div class="section-heading">
+                <h2>Invoice details and totals</h2>
+                <button class="secondary" id="edit-fields" type="button" aria-expanded="false" aria-controls="correction-panel">Correct and recheck</button>
+              </div>
+              <p class="hint">Expand a source to see the extracted text and show its page.</p>
+              <div class="detail-grid"><dl id="fields"></dl><dl id="totals"></dl></div>
+            </section>
+            <section class="card box" id="correction-panel" aria-labelledby="correction-title" hidden>
+              <h2 id="correction-title">Correct invoice details</h2>
+              <form id="correction-form">
+                <div id="correction-fields" class="edit-grid"></div>
+                <h3>Line items</h3>
+                <div id="edit-items"></div>
+                <button class="secondary" type="button" id="add-item">Add line item</button>
+                <div class="correction-actions">
+                  <label class="confirm-check"><input type="checkbox" id="confirm-correction" required>
+                    <span>I checked these fields and line items against the original.</span></label>
+                  <button class="secondary" type="button" id="cancel-correction">Cancel</button>
+                  <button class="primary" type="submit" id="recheck">Save and recheck</button>
+                </div>
+                <p id="correction-message" role="status" aria-live="polite"></p>
+              </form>
+            </section>
+            <section class="card box" id="correction-result" aria-live="polite" hidden>
+              <h2>Latest clerk recheck</h2>
+              <div id="correction-changes"></div>
+            </section>
+            <section class="card box">
+              <h2>Line items</h2>
+              <div class="table-wrap"><table>
+                <thead><tr><th scope="col">Description</th><th scope="col">Qty</th><th scope="col">Unit price</th><th scope="col">Amount</th><th scope="col">Source</th></tr></thead>
+                <tbody id="items"></tbody>
+              </table></div>
+            </section>
+            <details id="evidence" class="card box">
+              <summary>Extracted document text</summary>
+              <div id="pages"></div>
+            </details>
+          </div>
+        </div>
+      </section>
+    </section>
+
+    <section id="history-view" aria-labelledby="history-title" hidden>
+      <div class="page-heading">
+        <h1 id="history-title" tabindex="-1">Upload history</h1>
+        <p>Review previous uploads, their outcomes, and any approval recorded in this desk.</p>
+      </div>
+      <div class="history-stats" id="history-stats" hidden>
+        <div class="card stat"><span>Uploads</span><strong id="history-total">0</strong></div>
+        <div class="card stat"><span>Ready for clerk check</span><strong id="history-ready">0</strong></div>
+        <div class="card stat stat-review"><span>Needs human review</span><strong id="history-held">0</strong></div>
+        <div class="card stat stat-approved"><span>Approved by clerk</span><strong id="history-approved">0</strong></div>
+      </div>
+      <section class="card box" aria-label="Previous uploads">
+        <div class="history-controls">
+          <div><label for="history-search">Search uploads</label>
+            <input id="history-search" type="search" placeholder="File, vendor, or invoice number"></div>
+          <div><label for="history-filter">Status</label>
+            <select id="history-filter">
+              <option value="">All statuses</option>
+              <option value="ready_for_clerk_check">Ready for clerk check</option>
+              <option value="needs_review">Needs human review</option>
+              <option value="approved">Approved by clerk</option>
+            </select></div>
+          <button class="secondary" id="history-refresh" type="button">Refresh</button>
+        </div>
+        <p id="history-message" class="hint" role="status" aria-live="polite"></p>
+        <div id="history-table" class="table-wrap" hidden>
+          <table>
+            <thead><tr><th scope="col">Invoice</th><th scope="col">Amount</th><th scope="col">Uploaded</th><th scope="col">Status</th><th scope="col">Review details</th></tr></thead>
+            <tbody id="history-rows"></tbody>
+          </table>
+        </div>
+      </section>
+      <p class="history-privacy">History keeps the filename, key invoice details, and review outcome. Original files aren’t stored here.</p>
+    </section>
+  </main>
+</body>
+</html>
