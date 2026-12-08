@@ -87,6 +87,6 @@ I used ChatGPT Codex to draft the design, implementation, synthetic invoices, te
 
 I would collect representative redacted supplier invoices from the council, establish field-level accuracy and review rates by layout and scan quality, and address the most frequent failures. Remaining limits include unreadable scans, image-only logos, unsupported regional amount formats, and complex tables with no reliable reading order. Then I would connect to vendor and payment records with read-only access and add named reviewer accounts, retention controls and appropriate upload protections before real use.
 
-## Demo: [Walkthrough](docs/demo.mp4)
+## Demo: [Walkthrough](SmartDocs_Invoice_Review_Flexible_Layouts_Demo.mp4)
 
 The demo uses actual browser captures with synthetic narration and shows clerk approval, the invoice preview, correction and duplicate comparison, and the upload history. It walks through a clean invoice, a re-exported duplicate, a totals mismatch, scanned PDFs, a column-based service invoice, the correction of a missing reference, and how the history records the result.
